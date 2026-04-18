@@ -38,6 +38,9 @@ $method = $_SERVER['REQUEST_METHOD'];
 $routes = [
     'GET'  => [
         '/api/admin/stats'             => fn()    => (new AdminController())->globalStats(),
+        '/api/admin/formations'        => fn()    => (new AdminController())->formations(),
+        '/api/admin/etudiants'         => fn()    => (new AdminController())->etudiants(),
+        '/api/admin/paiements'         => fn()    => (new AdminController())->paiements(),
         '/api/formations'              => fn()    => (new FormationController())->index(),
         '/api/formations/(\d+)'        => fn($id) => (new FormationController())->show((int)$id),
         '/api/universites'             => fn()    => (new UniversiteController())->index(),
@@ -56,6 +59,9 @@ $routes = [
         '/api/etudiant/inscrire'       => fn() => (new EtudiantController())->inscrireFormation(),
         '/api/lecon/terminer'          => fn() => (new LearningController())->terminer(),
         '/api/formation/(\d+)/certifier' => fn($id) => (new CertificatController())->certifier((int)$id),
+    ],
+    'DELETE' => [
+        '/api/admin/formations/(\d+)' => fn($id) => (new AdminController())->deleteFormation((int)$id),
     ],
     'PUT'  => [
         '/api/etudiant/profil'         => fn()    => (new EtudiantController())->mettreAJourProfil(),

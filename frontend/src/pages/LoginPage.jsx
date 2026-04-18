@@ -2,6 +2,9 @@ import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
+import toast from "react-hot-toast";
+
+const API = import.meta.env.VITE_API_URL || "http://localhost:8000";
 
 function InputField({ icon, label, type = "text", value, onChange, error, placeholder, children }) {
   const [focused, setFocused] = useState(false);
@@ -72,8 +75,44 @@ export default function LoginPage() {
     ev.preventDefault();
     if (!validate()) return;
     const res = await connecter(form.email, form.mot_de_passe);
-    if (res.success) {
-      navigate(res.role === "etudiant" ? "/dashboard" : "/formateur");
+    if (!res.success) return;
+
+    // ── Étudiant : vérifier inscription en attente ──
+    if (res.role === "etudiant") {
+      const pendingId    = sessionStorage.getItem("pending_formation_id");
+      const pendingTitre = sessionStorage.getItem("pending_formation_titre");
+
+      if (pendingId) {
+        sessionStorage.removeItem("pending_formation_id");
+        sessionStorage.removeItem("pending_formation_titre");
+
+        try {
+          const token = localStorage.getItem("senelearn_token");
+          const r = await fetch(`${API}/api/etudiant/inscrire`, {
+            method:  "POST",
+            headers: {
+              "Content-Type":  "application/json",
+              "Authorization": `Bearer ${token}`,
+            },
+            body: JSON.stringify({ formation_id: parseInt(pendingId, 10) }),
+          });
+          const data = await r.json();
+          if (data.success) {
+            toast.success(`Inscription à "${pendingTitre || "la formation"}" réussie !`);
+          } else if (data.message?.toLowerCase().includes("déjà")) {
+            toast("Vous étiez déjà inscrit à cette formation.", { icon: "ℹ️" });
+          } else {
+            toast.error(data.message || "Inscription échouée, réessayez depuis le catalogue.");
+          }
+        } catch {
+          toast.error("Connexion réussie, mais l'inscription a échoué. Réessayez.");
+        }
+      }
+      navigate("/dashboard");
+    } else if (res.role === "admin_general") {
+      navigate("/admin");
+    } else {
+      navigate("/formateur");
     }
   };
 
